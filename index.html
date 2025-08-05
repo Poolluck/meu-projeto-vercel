@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sorteio Cripto - Edição Cosmos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tsparticles@3.4.0/tsparticles.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #050716; background-image: linear-gradient(135deg, #0a0f2c, #050716); overflow-x: hidden; }
+        #tsparticles-background { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+        h1, h2, h3, .font-orbitron { font-family: 'Orbitron', sans-serif; }
+        .card-gradient { background: rgba(10, 15, 44, 0.8); border: 1px solid rgba(255, 215, 0, 0.3); backdrop-filter: blur(5px); box-shadow: 0 0 15px rgba(255, 215, 0, 0.1); transition: all 0.3s ease; }
+        .card-gradient:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(255, 215, 0, 0.2); border-color: rgba(255, 215, 0, 0.5); }
+        .btn-primary { background: linear-gradient(90deg, #b8860b, #ffd700); color: #0a0f2c; text-shadow: 1px 1px 2px rgba(0,0,0,0.1); transition: all 0.3s ease; }
+        .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(255, 215, 0, 0.4); }
+        .btn-primary:disabled { background: #5c5332; color: #888; cursor: not-allowed; }
+        .btn-secondary { background-color: #1f2937; border: 1px solid #4b5563; transition: all 0.3s ease; }
+        .btn-secondary:hover { background-color: #374151; border-color: #b8860b; }
+        .winner-card { border-color: #34d399; box-shadow: 0 0 25px rgba(52, 211, 153, 0.5); }
+        .full-card { border-color: #f59e0b; box-shadow: 0 0 25px rgba(245, 158, 11, 0.5); }
+        .hidden { display: none; }
+        .loader { border-top-color: #ffd700; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-gray-900 text-white p-4 sm:p-6 md:p-8">
+
+    <div id="tsparticles-background"></div>
+
+    <div class="max-w-7xl mx-auto relative z-10">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold tracking-tight text-yellow-400 text-shadow-lg">Sorteio Cripto</h1>
+            <p class="text-gray-400 mt-2">Crie ou participe de sorteios em grupo com USDT e USDC.</p>
+            <div id="userInfo" class="mt-4 text-sm bg-gray-800 bg-opacity-50 p-3 rounded-lg inline-flex items-center gap-4 border border-gray-700">
+                <div>
+                    <span class="font-medium text-gray-400">Bem-vindo,</span>
+                    <span id="userNameDisplay" class="font-bold text-yellow-400">Carregando...</span>
+                </div>
+                <button id="editProfileBtn" class="text-xs bg-yellow-600 bg-opacity-50 hover:bg-opacity-100 text-white py-1 px-3 rounded-md border border-yellow-500">Editar Perfil</button>
+            </div>
+        </header>
+
+        <div class="flex justify-center gap-4 mb-8">
+            <button id="tab-grupos" class="btn-primary font-semibold py-2 px-6 rounded-lg">Grupos Ativos</button>
+            <button id="tab-historico" class="btn-secondary font-semibold py-2 px-6 rounded-lg">Meu Histórico</button>
+        </div>
+
+        <main id="main-content">
+            <div id="create-group-section" class="card-gradient p-6 rounded-2xl shadow-lg mb-10">
+                <h2 class="text-2xl font-semibold mb-4 text-yellow-300">Criar Novo Grupo de Sorteio</h2>
+                <form id="formCriarGrupo" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                    <input type="text" id="nomeGrupo" placeholder="Nome do Grupo" required class="bg-gray-700 border border-gray-600 rounded-lg p-2 h-10 focus:ring-yellow-500 focus:border-yellow-500">
+                    <input type="number" id="valorEntrada" min="1" placeholder="Valor da Entrada" required class="bg-gray-700 border border-gray-600 rounded-lg p-2 h-10 focus:ring-yellow-500 focus:border-yellow-500">
+                    <select id="moeda" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-2 h-10 focus:ring-yellow-500 focus:border-yellow-500">
+                        <option>USDT</option>
+                        <option>USDC</option>
+                    </select>
+                    <input type="number" id="maxParticipantes" min="2" placeholder="Máx. Participantes" required class="bg-gray-700 border border-gray-600 rounded-lg p-2 h-10 focus:ring-yellow-500 focus:border-yellow-500">
+                    <button type="submit" class="w-full btn-primary font-bold py-2 px-4 rounded-lg h-10">Criar Grupo</button>
+                </form>
+            </div>
+
+            <div id="grupos-section">
+                <h2 class="text-3xl font-bold mb-6">Grupos Ativos</h2>
+                <div id="gruposContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+            <div id="historico-section" class="hidden">
+                <h2 class="text-3xl font-bold mb-6">Meu Histórico de Sorteios</h2>
+                <div id="historicoContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+        </main>
+    </div>
+
+    <div id="profileModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center hidden z-50 p-4"></div>
+    <div id="notificationModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center hidden z-50 p-4"></div>
+    <div id="loadingModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center hidden z-50 p-4"></div>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, arrayUnion, serverTimestamp, getDoc, setDoc, query, where, getDocs, runTransaction } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore.js";
+
+        // --- CONFIGURAÇÃO DA APLICAÇÃO ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyCB-8oBppOLSePCTTaKPKPe-kkF8btegms",
+            authDomain: "sorteio-dapp.firebaseapp.com",
+            projectId: "sorteio-dapp",
+            storageBucket: "sorteio-dapp.appspot.com",
+            messagingSenderId: "637003842892",
+            appId: "1:637003842892:web:4ca83f8e7a5ff081a03be9"
+        };
+        
+        // --- INICIALIZAÇÃO ---
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        let userId = null;
+        let userName = "Anônimo";
+        const appId = firebaseConfig.projectId;
+        const groupsCollectionRef = collection(db, `artifacts/${appId}/public/data/groups`);
+        
+        // --- LÓGICA DE UI E NAVEGAÇÃO ---
+        const tabGrupos=document.getElementById('tab-grupos'),tabHistorico=document.getElementById('tab-historico'),gruposSection=document.getElementById('grupos-section'),createGroupSection=document.getElementById('create-group-section'),historicoSection=document.getElementById('historico-section');tabGrupos.addEventListener('click',()=>switchTab('grupos'));tabHistorico.addEventListener('click',()=>switchTab('historico'));function switchTab(t){const n=t==="grupos";gruposSection.classList.toggle('hidden',!n);createGroupSection.classList.toggle('hidden',!n);historicoSection.classList.toggle('hidden',n);tabGrupos.classList.toggle('btn-primary',n);tabGrupos.classList.toggle('btn-secondary',!n);tabHistorico.classList.toggle('btn-primary',!n);tabHistorico.classList.toggle('btn-secondary',n);if(!n)loadHistory()}window.openModal=(t,n)=>{const e=document.getElementById(t);if(n)e.innerHTML=n;e.classList.remove('hidden')};window.closeModal=t=>{document.getElementById(t).classList.add('hidden')};function showNotification(t,n){openModal('notificationModal',`<div class="bg-gray-800 rounded-xl shadow-2xl p-8 max-w-sm text-center border border-yellow-500"><h3 class="text-2xl font-bold text-yellow-400 mb-4">${t}</h3><p class="text-gray-300 mb-6">${n}</p><button onclick="closeModal('notificationModal')" class="btn-primary font-bold py-2 px-6 rounded-lg">Fechar</button></div>`)}function showLoading(t){openModal('loadingModal',`<div class="text-center p-8"><div class="loader border-4 border-gray-600 rounded-full w-12 h-12 mx-auto mb-4"></div><p class="text-white text-lg">${t}</p></div>`)}
+
+        // --- AUTENTICAÇÃO E PERFIL ---
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                userId = user.uid;
+                await fetchUserProfile();
+                listenToGroups();
+                checkPaymentStatus();
+            } else {
+                signInAnonymously(auth).catch(e => console.error("Login anônimo falhou", e));
+            }
+        });
+
+        async function fetchUserProfile() {
+            if (!userId) return;
+            const userRef = doc(db, `artifacts/${appId}/public/data/users`, userId);
+            const userSnap = await getDoc(userRef);
+            if (userSnap.exists()) {
+                userName = userSnap.data().name;
+            }
+            document.getElementById('userNameDisplay').textContent = userName;
+        }
+
+        document.getElementById('editProfileBtn').addEventListener('click', () => {
+            openModal('profileModal', `
+                <div class="bg-gray-800 rounded-xl shadow-2xl p-8 max-w-sm w-full text-center border border-yellow-500">
+                    <h3 class="text-2xl font-bold text-yellow-400 mb-4">Atualizar Perfil</h3>
+                    <p class="text-gray-400 mb-2">Escolha um nome de usuário.</p>
+                    <form id="profileForm">
+                        <input type="text" id="usernameInput" value="${userName === 'Anônimo' ? '' : userName}" placeholder="Seu nome de usuário" required class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 mb-4">
+                        <button type="submit" class="w-full btn-primary font-bold py-2 px-6 rounded-lg">Salvar</button>
+                    </form>
+                </div>`);
+            document.getElementById('profileForm').addEventListener('submit', handleProfileUpdate);
+        });
+
+        async function handleProfileUpdate(e) {
+            e.preventDefault();
+            const newUsername = document.getElementById('usernameInput').value.trim();
+            if (newUsername) {
+                const userRef = doc(db, `artifacts/${appId}/public/data/users`, userId);
+                await setDoc(userRef, { name: newUsername });
+                userName = newUsername;
+                document.getElementById('userNameDisplay').textContent = userName;
+                closeModal('profileModal');
+                showNotification("Sucesso!", "Seu nome de usuário foi atualizado.");
+            }
+        }
+
+        // --- LÓGICA DE PAGAMENTO ---
+        window.handleJoinGroup = async (group) => {
+            if (!userId) return showNotification("Erro", "Você precisa estar logado.");
+
+            showLoading("Gerando fatura de pagamento...");
+            try {
+                // AQUI ESTÁ A MUDANÇA PARA VERCEL: URL relativa!
+                const response = await fetch('/api/criar-cobranca-coinbase', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        groupId: group.id,
+                        userId: userId,
+                        userName: userName,
+                        amount: group.entryFee,
+                        groupName: group.name,
+                        redirect_url: window.location.href + `?payment_status=success&group_id=${group.id}`,
+                        cancel_url: window.location.href + `?payment_status=cancelled`
+                    })
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.message || 'Falha na comunicação com o servidor.');
+                }
+
+                const data = await response.json();
+                if (data.hosted_url) {
+                    window.location.href = data.hosted_url;
+                } else {
+                    throw new Error('URL de pagamento não foi recebida.');
+                }
+            } catch (error) {
+                closeModal('loadingModal');
+                showNotification("Erro ao Pagar", error.message);
+            }
+        };
+
+        function checkPaymentStatus() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const status = urlParams.get('payment_status');
+
+            if (status === 'success') {
+                 showNotification("Pagamento Recebido!", `Seu pagamento foi processado. Sua entrada no grupo será confirmada em breve!`);
+            } else if (status === 'cancelled') {
+                 showNotification("Pagamento Cancelado", "O processo de pagamento foi cancelado.");
+            }
+            
+            if(status) {
+                const cleanUrl = window.location.origin + window.location.pathname;
+                window.history.replaceState({}, document.title, cleanUrl);
+            }
+        }
+
+        // --- LÓGICA DOS GRUPOS ---
+        document.getElementById('formCriarGrupo').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!userId) return showNotification("Erro", "Você precisa estar conectado para criar um grupo.");
+
+            const { nomeGrupo, valorEntrada, moeda, maxParticipantes } = e.target.elements;
+            try {
+                await addDoc(groupsCollectionRef, {
+                    name: nomeGrupo.value, 
+                    entryFee: parseFloat(valorEntrada.value), 
+                    currency: moeda.value, 
+                    maxParticipants: parseInt(maxParticipantes.value), 
+                    participants: [], status: 'open', winner: null, 
+                    createdAt: serverTimestamp(), participantIds: []
+                });
+                e.target.reset();
+                showNotification("Sucesso!", "Seu grupo foi criado.");
+            } catch (error) { showNotification("Erro", `Não foi possível criar o grupo: ${error.message}`); }
+        });
+
+        function listenToGroups() {
+            onSnapshot(query(groupsCollectionRef), (snapshot) => {
+                const container = document.getElementById('gruposContainer');
+                container.innerHTML = snapshot.empty ? `<div class="col-span-full text-center p-8 text-gray-400">Nenhum grupo ativo. Crie um!</div>` : '';
+                const groups = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                groups.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+                groups.forEach(group => {
+                    container.appendChild(createGroupCard(group));
+                    if (group.status === 'open' && group.participants.length >= group.maxParticipants) {
+                        realizarSorteio(group);
+                    }
+                });
+            });
+        }
+
+        function createGroupCard(group) {
+            const card = document.createElement('div');
+            card.className = 'card-gradient rounded-xl p-6 shadow-lg flex flex-col justify-between text-center';
+            const { id, name, entryFee=0, currency="Tokens", maxParticipants=0, participants = [], status, winner, participantIds = [] } = group;
+
+            const totalPrize = entryFee * maxParticipants;
+            const winnerPrize = totalPrize * 0.90;
+            const userHasJoined = participantIds.includes(userId);
+            let statusBadge, actionButton, cardBgClass = '';
+
+            switch(status) {
+                case 'open':
+                    statusBadge = `<span class="bg-blue-500 bg-opacity-50 text-blue-300 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-blue-400">Aberto</span>`;
+                    actionButton = userHasJoined 
+                        ? `<button disabled class="w-full mt-4 bg-gray-600 font-bold py-2 rounded-lg cursor-not-allowed">Você já entrou</button>` 
+                        : `<button onclick='window.handleJoinGroup(${JSON.stringify({id, name, entryFee, currency})})' class="w-full mt-4 btn-primary font-bold py-3 text-lg rounded-lg">Entrar (${entryFee.toFixed(2)} ${currency})</button>`;
+                    break;
+                case 'full':
+                    statusBadge = `<span class="bg-yellow-500 bg-opacity-50 text-yellow-300 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-yellow-400">Sorteando...</span>`;
+                    actionButton = `<button disabled class="w-full mt-4 bg-yellow-600 bg-opacity-50 font-bold py-3 text-lg rounded-lg">Sorteio em andamento</button>`;
+                    cardBgClass = 'full-card';
+                    break;
+                case 'closed':
+                    statusBadge = `<span class="bg-green-500 bg-opacity-50 text-green-300 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-green-400">Finalizado</span>`;
+                    actionButton = `<div class="mt-4 text-center bg-black bg-opacity-20 p-3 rounded-lg"><p class="text-sm text-gray-300">Ganhador:</p><p class="font-bold text-lg text-green-400 truncate">${winner?.userName || 'N/A'}</p></div>`;
+                    cardBgClass = 'winner-card';
+                    break;
+            }
+            if(cardBgClass) card.className += ` ${cardBgClass}`;
+
+            card.innerHTML = `<div><div class="flex justify-between items-start mb-3"><h3 class="text-lg font-semibold truncate pr-2 text-gray-300">${name}</h3>${statusBadge}</div><div class="my-4"><p class="text-5xl font-orbitron font-black text-yellow-400">${totalPrize.toFixed(2)}</p><p class="text-lg font-semibold text-yellow-500">${currency}</p></div><div class="mt-4 space-y-2 text-sm border-t border-gray-700 pt-4"><div class="flex justify-between"><span class="text-gray-400">Entrada:</span><span class="font-medium text-white">${entryFee.toFixed(2)} ${currency}</span></div><div class="flex justify-between"><span class="text-gray-400">Prêmio:</span><span class="font-medium text-white">${winnerPrize.toFixed(2)} ${currency}</span></div><div class="mt-4"><p class="text-gray-400 mb-1">Participantes: ${participants.length} / ${maxParticipants}</p><div class="w-full bg-gray-700 rounded-full h-2.5"><div class="bg-yellow-500 h-2.5 rounded-full" style="width: ${(participants.length / maxParticipants) * 100}%"></div></div></div></div></div>${actionButton}`;
+            return card;
+        }
+
+        async function realizarSorteio(group) {
+            const groupRef = doc(groupsCollectionRef, group.id);
+            await updateDoc(groupRef, { status: 'full' });
+            setTimeout(async () => {
+                const winner = group.participants[Math.floor(Math.random() * group.participants.length)];
+                await updateDoc(groupRef, { status: 'closed', winner: winner });
+                showNotification("Temos um Ganhador!", `Parabéns a ${winner.userName}! O grupo "${group.name}" foi finalizado.`);
+            }, 3000);
+        }
+
+        async function loadHistory() {
+            const container = document.getElementById('historicoContainer');
+            container.innerHTML = `<div class="col-span-full text-center p-8 text-gray-400">Carregando...</div>`;
+            if (!userId) return;
+            const q = query(groupsCollectionRef, where("participantIds", "array-contains", userId));
+            const querySnapshot = await getDocs(q);
+            container.innerHTML = querySnapshot.empty ? `<div class="col-span-full text-center p-8 text-gray-400">Você não participou de nenhum sorteio.</div>` : '';
+            querySnapshot.docs.map(d=>({id: d.id, ...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).forEach(g=>container.appendChild(createGroupCard(g)));
+        }
+
+        // --- ANIMAÇÃO DE FUNDO ---
+        window.addEventListener('load',()=>{tsParticles.load("tsparticles-background",{fullScreen:{enable:!1},particles:{number:{value:30,density:{enable:!0,value_area:800}},shape:{type:"image",image:[{src:"https://upload.wikimedia.org/wikipedia/commons/4/46/Bitcoin.svg",width:100,height:100},{src:"https://upload.wikimedia.org/wikipedia/commons/0/05/Ethereum_logo_2014.svg",width:100,height:100},{src:"https://upload.wikimedia.org/wikipedia/commons/e/e3/Tether_logo.svg",width:100,height:100},{src:"https://upload.wikimedia.org/wikipedia/commons/e/eb/Solana_logo.svg",width:100,height:100}]},opacity:{value:.4,random:!0},size:{value:{min:15,max:30},random:!0},rotate:{value:0,random:!0,direction:"random",animation:{enable:!0,speed:5,sync:!1}},move:{enable:!0,speed:1.5,direction:"none",straight:!1,out_mode:"out",attract:{enable:!1,rotateX:600,rotateY:1200},orbit:{enable:!0,opacity:.1,rotation:{random:{enable:!0}}}}}})});
+    </script>
+</body>
+</html>
